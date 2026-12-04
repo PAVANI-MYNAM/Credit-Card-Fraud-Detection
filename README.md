@@ -1,88 +1,94 @@
 # 💳 FraudGuard AI — Credit Card Fraud Detection System
 
-An intelligent credit card fraud detection system built using **Machine Learning, XGBoost, and Explainable AI** to identify potentially fraudulent transactions and support risk-based decision-making.
+An end-to-end credit card fraud detection system built using **Machine Learning, XGBoost, SMOTE, and Explainable AI**. It identifies potentially fraudulent transactions, estimates fraud probability, and supports risk-based decision-making through an interactive Streamlit dashboard and FastAPI backend.
 
-The application combines imbalanced data handling, model comparison, threshold optimization, SHAP-based explanations, and an interactive Streamlit dashboard.
+The project includes model comparison, imbalanced data handling, threshold optimization, SHAP explanations, and transaction analysis.
 
 ## ✨ Key Features
 
-- **Fraud Detection:** Identifies potentially fraudulent credit card transactions using machine learning.
-- **Model Comparison:** Evaluates Logistic Regression, Random Forest, and XGBoost.
-- **Imbalanced Dataset Handling:** Uses stratified splitting, class weights, and evaluation metrics suitable for highly imbalanced data.
-- **Threshold Optimization:** Selects a probability threshold to balance fraud detection and false alarms.
-- **Explainable AI:** Uses SHAP to identify influential transaction features.
-- **Risk Classification:** Categorizes transactions into risk levels based on predicted fraud probability.
-- **Interactive Dashboard:** Streamlit interface for individual transaction predictions and transaction history.
+- **Fraud Detection:** Predicts whether a transaction is legitimate or potentially fraudulent.
+- **Model Comparison:** Evaluates Logistic Regression, Random Forest, XGBoost, LightGBM, and CatBoost.
+- **Imbalanced Data Handling:** Applies SMOTE to address the low proportion of fraudulent transactions.
+- **Threshold Optimization:** Selects a classification threshold using out-of-fold predictions.
+- **Explainable AI:** Uses SHAP to explain influential transaction features.
+- **Risk Classification:** Displays transaction predictions, fraud probabilities, and risk levels.
+- **Interactive Dashboard:** Streamlit interface for single and batch transaction analysis.
+- **REST API:** FastAPI endpoints for single and batch predictions.
 
-## 🧠 Model Performance
+## 🧠 Model Development
 
-The final XGBoost model was evaluated on an independent test dataset using the selected probability threshold of **0.9228**.
+Six model configurations were evaluated using **Stratified 5-Fold Cross-Validation**:
+
+1. Logistic Regression
+2. Random Forest
+3. XGBoost
+4. XGBoost + SMOTE
+5. LightGBM + SMOTE
+6. CatBoost + SMOTE
+
+SMOTE was applied within the training folds to address class imbalance without modifying validation or test data.
+
+### Cross-Validation Results
+
+| Model | Precision | Recall | F1-Score | PR-AUC |
+|---|---:|---:|---:|---:|
+| Logistic Regression | 0.0606 | 0.9179 | 0.1135 | 0.7537 |
+| Random Forest | 0.9423 | 0.7513 | 0.8332 | 0.8325 |
+| XGBoost | 0.8568 | 0.8386 | 0.8468 | 0.8449 |
+| XGBoost + SMOTE | 0.6670 | 0.8465 | 0.7451 | **0.8489** |
+| LightGBM + SMOTE | 0.8301 | 0.8412 | 0.8344 | 0.8294 |
+| CatBoost + SMOTE | 0.6370 | 0.8465 | 0.7248 | 0.8380 |
+
+**Selected model: XGBoost + SMOTE**
+
+It achieved the highest mean cross-validation PR-AUC of **0.8489** among the evaluated configurations.
+
+## 📊 Final Model Performance
+
+The selected model was evaluated on an independent test dataset using the optimized probability threshold of **0.85**.
 
 | Metric | Test Result |
 |---|---:|
-| Precision | **97.22%** |
-| Recall | **73.68%** |
-| F1-Score | **83.83%** |
-| PR-AUC | **0.8147** |
-| ROC-AUC | **0.9713** |
+| Precision | **90.36%** |
+| Recall | **78.95%** |
+| F1-Score | **84.27%** |
+| PR-AUC | **0.8060** |
+| ROC-AUC | **0.9675** |
+| Classification Threshold | **0.85** |
 
 ### Test Confusion Matrix
 
 | | Predicted Legitimate | Predicted Fraud |
 |---|---:|---:|
-| Actual Legitimate | 56,649 | 2 |
-| Actual Fraud | 25 | 70 |
+| Actual Legitimate | 56,643 | 8 |
+| Actual Fraud | 20 | 75 |
 
-The selected threshold prioritizes high precision while detecting a substantial proportion of fraudulent transactions.
+The threshold was selected using out-of-fold predictions by maximizing recall while maintaining precision of at least 0.80.
 
-## 📊 Dataset Details
+## 📂 Dataset Details
 
-- Dataset: Credit Card Fraud Detection (European cardholders)
+- **Dataset:** Credit Card Fraud Detection (European cardholders)
 - Original records: 284,807
 - Records after duplicate removal: 283,726
 - Features: 30 transaction features
 - Target: `Class` (0 = Legitimate, 1 = Fraud)
 - Training samples: 226,980
-- Test samples: 56,746
+- Testing samples: 56,746
+- Fraud proportion: Approximately 0.17%
 
-The dataset is highly imbalanced, with fraudulent transactions representing approximately 0.17% of the cleaned records.
+The dataset is highly imbalanced, making precision, recall, F1-score, and PR-AUC important evaluation metrics.
 
-## 🔍 Model Comparison
-
-Three machine learning algorithms were evaluated:
-
-- Logistic Regression
-- Random Forest
-- XGBoost
-
-XGBoost achieved the strongest cross-validation PR-AUC among the compared models in the reported experiment.
-
-| Model | Cross-validation PR-AUC |
-|---|---:|
-| Logistic Regression | 0.7537 |
-| Random Forest | 0.8325 |
-| XGBoost | **0.8449** |
+*The dataset is not included in this repository.*
 
 ## 💡 Explainable AI — SHAP
 
-SHAP (SHapley Additive exPlanations) is integrated to help interpret model predictions by identifying influential transaction features.
+SHAP (SHapley Additive exPlanations) is integrated to interpret model predictions and identify influential transaction features.
 
-### Top Influential Features
-
-| Feature | Mean Absolute SHAP Value |
-|---|---:|
-| V14 | 2.3319 |
-| V4 | 1.7935 |
-| V12 | 0.9803 |
-| V10 | 0.7490 |
-| V3 | 0.6878 |
-| V11 | 0.6851 |
-| V8 | 0.5913 |
-| V26 | 0.3581 |
-| V15 | 0.3298 |
-| V19 | 0.2914 |
-
-These values represent feature importance based on mean absolute SHAP values.
+The explanation module provides:
+- Feature contribution analysis.
+- Identification of features that increase or decrease fraud predictions.
+- SHAP feature importance.
+- Individual transaction waterfall explanations.
 
 ## 🛠️ Technology Stack
 
@@ -90,30 +96,33 @@ These values represent feature importance based on mean absolute SHAP values.
 |---|---|
 | Programming | Python |
 | Data Processing | Pandas, NumPy |
-| Machine Learning | Scikit-learn, XGBoost |
-| Data Visualization | Matplotlib |
+| Machine Learning | Scikit-learn, XGBoost, LightGBM, CatBoost |
+| Imbalance Handling | Imbalanced-learn (SMOTE) |
 | Explainable AI | SHAP |
-| Frontend / Dashboard | Streamlit |
-| Model Persistence | Pickle |
-| Development | VS Code, Jupyter Notebook |
+| Visualization | Matplotlib |
+| Frontend | Streamlit |
+| Backend API | FastAPI |
+| Model Persistence | Joblib |
+| Development | VS Code |
 
-## 🔄 How It Works
+## 🔄 System Workflow
 
-1. Transaction data is cleaned and duplicate records are removed.
-2. Features and target labels are separated.
-3. Data is divided into stratified training and testing sets.
-4. Features are scaled using the fitted scaler.
-5. Multiple machine learning models are trained and compared.
-6. The selected XGBoost model predicts fraud probability.
-7. An optimized threshold determines the transaction classification.
-8. SHAP explains influential features behind predictions.
-9. The Streamlit dashboard displays fraud probability, prediction, risk level, and transaction history.
+1. Load and inspect the credit card transaction dataset.
+2. Remove duplicate records and prepare features.
+3. Split data using stratified sampling.
+4. Train and compare six model configurations.
+5. Apply SMOTE within training folds for selected experiments.
+6. Select the model using cross-validation PR-AUC.
+7. Optimize the classification threshold using out-of-fold predictions.
+8. Evaluate the selected model on untouched test data.
+9. Generate SHAP explanations.
+10. Display predictions and transaction analysis through Streamlit and FastAPI.
 
-## System Architecture
-
+## 🏗️ System Architecture
 
 ![FraudGuard AI Architecture](assets/fraudgaurd_architecture.png)
-## Application Screenshots
+
+## 📸 Application Screenshots
 
 ### Dashboard
 ![Dashboard](assets/dashboard.png)
@@ -127,77 +136,104 @@ These values represent feature importance based on mean absolute SHAP values.
 ### Transaction History
 ![Transaction History](assets/transaction_history.png)
 
-## 📂 Project Structure
+## 📁 Project Structure
 
 ```text
 credit_card_fraud_detection/
 │
+├── api/
+│   ├── main.py
+│   ├── schemas.py
+│   └── api_predictor.py
+│
 ├── app/
-│   ├── app.py
+│   ├── streamlit_app.py
 │   ├── fraud_predictor.py
 │   ├── shap_explainer.py
-│   └── alert_generator.py
+│   ├── alert_generator.py
+│   └── api_client.py
+│
+├── assets/
+│   └── application screenshots and architecture
 │
 ├── models/
-│   ├── xgboost_comparison.pkl
-│   └── scaler.pkl
+│   ├── experimental_fraud_pipeline.pkl
+│   ├── experimental_model_config.json
+│   ├── final_fraud_pipeline.pkl
+│   └── model_config.json
 │
 ├── reports/
+│   └── evaluation results, charts and SHAP reports
 │
-├── data/
+├── src/
+│   ├── EDA.py
+│   ├── data_preprocessing.py
+│   ├── feature_preparation.py
+│   ├── cross_validation.py
+│   ├── threshold_tuning.py
+│   ├── final_evaluation.py
+│   └── model_explainability.py
 │
-├── notebooks/
-│
+├── pipeline.py
+├── visualize_class_distribution.py
 ├── requirements.txt
 └── README.md
 ```
 
-*Adjust the example file names above to match the final structure of your GitHub repository.*
+## ⚙️ Installation and Setup
 
-## ⚙️ Installation & Setup
-
-**1. Clone the repository**
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/PAVANI-MYNAM/Credit-Card-Fraud-Detection
-cd credit_card_fraud_detection
+git clone https://github.com/PAVANI-MYNAM/Credit-Card-Fraud-Detection.git
+cd Credit-Card-Fraud-Detection
 ```
 
-**2. Create and activate a virtual environment**
+### 2. Create a virtual environment
 
 ```bash
 python -m venv .venv
 ```
 
-Windows:
+Activate on Windows:
 
 ```bash
 .venv\Scripts\activate
 ```
 
-**3. Install dependencies**
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-**4. Run the Streamlit application**
+### 4. Run the Streamlit application
 
 ```bash
-streamlit run app/app.py
+streamlit run app/streamlit_app.py
 ```
 
-Open the local Streamlit URL displayed in your terminal.
+### 5. Run the FastAPI backend
+
+```bash
+uvicorn api.main:app --reload
+```
+
+Open the API documentation at:
+
+`http://127.0.0.1:8000/docs`
+
+**Note:** The original dataset is required to rerun the training pipeline. Pre-trained model files are included in the repository.
 
 ## 📌 Project Highlights
 
-- Built an end-to-end machine learning workflow for highly imbalanced transaction data.
-- Compared multiple classification algorithms using fraud-focused evaluation metrics.
-- Applied probability threshold optimization to improve fraud classification precision.
+- Developed an end-to-end fraud detection workflow for highly imbalanced transaction data.
+- Compared six machine learning configurations, including SMOTE-based boosting models.
+- Selected XGBoost + SMOTE based on cross-validation PR-AUC.
+- Optimized the fraud classification threshold using out-of-fold predictions.
 - Integrated SHAP for model interpretability.
-- Developed an interactive dashboard for transaction analysis and risk classification.
-- Combined predictive modeling, explainability, and visualization in a single application.
+- Developed an interactive Streamlit dashboard and FastAPI prediction endpoints.
 
 ---
 
-**Built with Python, Machine Learning, XGBoost, SHAP, and Streamlit.**
+**Built with Python, Machine Learning, XGBoost, SMOTE, SHAP, Streamlit, and FastAPI.**
