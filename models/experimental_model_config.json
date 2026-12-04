@@ -1,0 +1,6 @@
+{
+    "model_name": "XGBoost + SMOTE",
+    "fraud_threshold": 0.8499999999999996,
+    "cross_validation": "Stratified 5-Fold",
+    "imbalance_handling": "SMOTE"
+}
